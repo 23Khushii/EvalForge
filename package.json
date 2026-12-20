@@ -1,0 +1,13 @@
+{
+  "name": "evalforge",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "setup": "npm ci --prefix server && npm ci --prefix client && npm run build",
+    "start": "npm start --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "test": "npm test --prefix server"
+  }
+}

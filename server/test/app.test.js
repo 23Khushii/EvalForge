@@ -1,0 +1,99 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import app from '../src/app.js'
+import { weightedScore, cleanCase } from '../src/domain/evaluation.js'
+import { writeCsv, readCsv } from '../src/domain/csv.js'
+import { matches, average } from '../../client/src/lib/metrics.js'
+
+const scores = { correctness: 5, relevance: 4, completeness: 3 }
+const data = {
+  question: 'Why?',
+  expected: 'Because',
+  answers: [
+    { model: 'A', response: 'Text', scores },
+    { model: 'B', response: 'Other' },
+  ],
+}
+
+test('weighted scores and pending reviews', () => {
+  assert.equal(weightedScore(scores), 4.3)
+  assert.equal(weightedScore(null), null)
+  assert.equal(average([{ score: 4.3 }, { score: null }]), '4.3')
+  assert.equal(average([]), null)
+})
+test('case validation trims text and rejects invalid input', () => {
+  assert.equal(cleanCase({ ...data, question: ' Why? ' }).question, 'Why?')
+  for (const question of ['', 7, ' ', 'x'.repeat(1001)])
+    assert.throws(() => cleanCase({ ...data, question }))
+  assert.throws(() => cleanCase({ ...data, answers: {} }))
+  assert.throws(
+    () => cleanCase({ ...data, answers: [...data.answers, { model: ' a ', response: 'test' }] }),
+    /unique/,
+  )
+})
+test('review requires all integer ratings or none', () => {
+  for (const n of [-1, 0, 6, 1.5, '3', null, undefined]) {
+    assert.throws(() =>
+      cleanCase({
+        ...data,
+        answers: [{ ...data.answers[0], scores: { ...scores, relevance: n } }],
+      }),
+    )
+  }
+  assert.throws(() =>
+    cleanCase({ ...data, answers: [{ ...data.answers[1], failure: 'Incomplete' }] }),
+  )
+  assert.throws(() => cleanCase({ ...data, answers: [{ ...data.answers[0], failure: 'unknown' }] }))
+})
+test('CSV handles quoted commas, multiline responses, empty cases and rescoring', () => {
+  const items = [
+    cleanCase({ ...data, question: 'What, "exactly"?', expected: 'first\nsecond' }),
+    cleanCase({ question: 'TBD', expected: 'Yes' }),
+  ]
+  const csv = writeCsv(items).replace('"4.3"', '"0"')
+  assert.deepEqual(readCsv(csv), items)
+  assert.match(writeCsv([{ question: '=1+2', expected: 'Yes', answers: [] }]), /'=1\+2/)
+})
+test('CSV rejects duplicate headers, invalid rows and conflicting references', () => {
+  for (const input of [
+    'question,question\nfoo,foo',
+    'question,expected\nq,a\nq,b',
+    'question,expected\nq',
+    'question,expected\nq,',
+    'wrong\nheader',
+    'question,expected\n' + 'a,b\n'.repeat(201),
+  ])
+    assert.throws(() => readCsv(input))
+})
+test('demo includes six cases and eighteen responses', () => {
+  const items = readCsv(
+    readFileSync(new URL('../../client/public/sample.csv', import.meta.url), 'utf8'),
+  )
+  assert.equal(items.length, 6)
+  assert.equal(items.flatMap((c) => c.answers).length, 18)
+})
+test('filters must match the same response', () => {
+  const item = cleanCase(data)
+  item.answers[0].score = 4.3
+  assert.equal(matches(item, { search: '', model: 'B', score: 'high' }), false)
+  assert.equal(matches(item, { search: 'why', model: 'B', status: 'pending' }), true)
+  assert.equal(matches(item, { search: 'Other', model: 'A' }), false)
+})
+test('health, unknown routes and malformed requests', async (t) => {
+  const server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const base = 'http://127.0.0.1:' + server.address().port
+  assert.equal((await fetch(base + '/api/health')).status, 200)
+  assert.equal((await fetch(base + '/missing')).status, 404)
+  for (const body of ['{', '{}', JSON.stringify({ ...data, answers: [{}] })]) {
+    const res = await fetch(base + '/api/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
+    assert.equal(res.status, 400)
+  }
+})

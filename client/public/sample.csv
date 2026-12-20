@@ -1,0 +1,19 @@
+question,expected,model,response,correctness,relevance,completeness,failure,notes
+How does a stack differ from a queue?,A stack uses LIFO and a queue uses FIFO.,Atlas Pro,A stack returns the newest item first. A queue returns the oldest first.,5,5,5,,Correct ordering for both.
+How does a stack differ from a queue?,A stack uses LIFO and a queue uses FIFO.,Nova Mini,Stacks and queues both remove the oldest item first.,1,4,2,Incorrect,The stack order is reversed.
+How does a stack differ from a queue?,A stack uses LIFO and a queue uses FIFO.,Orion,Stacks are last in first out.,4,5,2,Incomplete,Missing queue order.
+What does HTTP 404 mean?,The requested resource was not found.,Nova Mini,The server could not find the requested resource.,5,5,5,,
+What does HTTP 404 mean?,The requested resource was not found.,Atlas Pro,The requested URL was not found.,5,5,5,,
+What does HTTP 404 mean?,The requested resource was not found.,Ember,The server automatically deletes the page after 404 seconds.,1,2,1,Hallucination,Invents a deletion rule.
+Convert 2.5 hours into minutes.,150 minutes.,Atlas Pro,150 minutes.,5,5,5,,
+Convert 2.5 hours into minutes.,150 minutes.,Orion,250 minutes.,1,4,2,Incorrect,Multiplied by 100 instead of 60.
+Convert 2.5 hours into minutes.,150 minutes.,Ember,150 minutes.,5,5,5,,
+Name two benefits of database indexes.,Faster lookups and more efficient sorting.,Atlas Pro,They can reduce lookup time.,4,5,2,Incomplete,Only one benefit given.
+Name two benefits of database indexes.,Faster lookups and more efficient sorting.,Nova Mini,They can speed up filtering and sorting.,5,5,5,,
+Name two benefits of database indexes.,Faster lookups and more efficient sorting.,Orion,An index can help find and order rows quickly.,5,5,5,,
+What does a Git branch represent?,A movable reference to a commit.,Orion,A named reference that can advance as you commit.,5,5,5,,
+What does a Git branch represent?,A movable reference to a commit.,Ember,Git was created in 2005.,1,1,1,Off-topic,Does not answer the question.
+What does a Git branch represent?,A movable reference to a commit.,Nova Mini,A pointer to a commit.,,,,,
+Explain precision in a classification task.,The fraction of predicted positives that are true positives.,Nova Mini,True positives divided by all predicted positives.,5,5,5,,
+Explain precision in a classification task.,The fraction of predicted positives that are true positives.,Ember,The fraction of all actual positives that are identified.,1,4,2,Incorrect,Describes recall.
+Explain precision in a classification task.,The fraction of predicted positives that are true positives.,Atlas Pro,The fraction of positive predictions that were correct.,,,,,
