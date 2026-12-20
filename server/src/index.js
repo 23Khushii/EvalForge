@@ -4,7 +4,7 @@ import app from './app.js'
 import TestCase from './models/TestCase.js'
 
 const port = Number(process.env.PORT || 5000)
-const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/evalforge'
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27018/evalforge'
 try {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000 })
   await TestCase.init()

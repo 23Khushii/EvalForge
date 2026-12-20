@@ -8,9 +8,8 @@ Review several AI responses against one reference answer. Assign three ratings, 
 
 Use Node.js 22.12+ or 24 with npm. Start MongoDB using **one** of the following options.
 
-- With Docker Desktop running, open a terminal in the folder containing this README and run `docker compose up -d`. This starts MongoDB 7 on the local loopback interface with a persistent volume. Use `docker compose down` to stop it.
-- If MongoDB is already running on your computer on port 27017, use it directly. The default database is `evalforge`.
-- For another MongoDB instance, copy `server/.env.example` to `server/.env` and set `MONGODB_URI`. Keep credentials out of Git.
+- With Docker Desktop running, open a terminal in the folder containing this README and run `docker compose up -d`. This starts MongoDB 7 with a persistent volume and maps host port `127.0.0.1:27018` to container port `27017`. The server defaults to `mongodb://127.0.0.1:27018/evalforge`. Use `docker compose down` to stop it.
+- To use a standalone MongoDB instance on port 27017, set `MONGODB_URI=mongodb://127.0.0.1:27017/evalforge` in your environment or in `server/.env`. For another instance, use its connection URI. If you need to create `server/.env`, copy `server/.env.example` first. Keep credentials out of Git.
 
 From the same project folder, run
 
@@ -83,10 +82,10 @@ React components live in `client/src/components`. The server separates HTTP rout
 
 `npm test` runs the Node test suite. It covers scoring, validation, CSV parsing and escaping, filtering, HTTP errors and the sample dataset. The database integration test is skipped unless you set `TEST_MONGODB_URI`.
 
-For the MongoDB integration test, use a local development instance with permission to create and drop a temporary database. In PowerShell run
+For the MongoDB integration test, use a local development instance with permission to create and drop a temporary database. Set `TEST_MONGODB_URI` independently of `MONGODB_URI`. For the running Docker Compose instance, run these commands in PowerShell.
 
 ```powershell
-$env:TEST_MONGODB_URI = "mongodb://127.0.0.1:27017"
+$env:TEST_MONGODB_URI = "mongodb://127.0.0.1:27018"
 npm test
 Remove-Item Env:TEST_MONGODB_URI
 ```

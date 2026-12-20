@@ -27,7 +27,7 @@ export async function update(req, res) {
   const item = await TestCase.findOneAndUpdate(
     revision(req),
     { $set: cleanCase(req.body), $inc: { __v: 1 } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean()
   if (!item) return missingOrStale(req.params.id, res)
   res.json(presentCase(item))

@@ -1,35 +1,38 @@
-# Code0 Development Log
-
-## Activity 1 — Codebase and Architecture Analysis
+## Activity 2 — Database Configuration and Deprecation Fix
 
 ### Objective
-Understand the application architecture, evaluation workflow,
-data flow and potential implementation issues.
+Resolve MongoDB connection configuration inconsistencies
+and eliminate a Mongoose deprecation warning.
 
 ### How I used Code0
-Used the Code0 VS Code extension with Codex as the AI provider
-to analyse the MERN repository, trace API interactions, examine
-scoring logic and identify potential bugs.
+Asked Code0 to investigate both issues, identify their
+root causes and propose a minimal implementation plan.
+After reviewing the plan, I approved the changes.
 
-### Findings
-- MongoDB port inconsistency between Docker Compose and
-  backend defaults.
-- Existing ratings can remain after editing model responses.
-- Potential CSV import and export consistency issues.
-- Opportunities to improve validation and test coverage.
+### Changes Implemented
+- Aligned the backend MongoDB connection defaults with
+  Docker's host port 27018.
+- Updated the environment template and setup documentation.
+- Replaced the deprecated new: true option with
+  returnDocument: 'after'.
+- Preserved validation and optimistic concurrency control.
 
 ### Independent Verification
-Compared Code0's findings against the Docker configuration
-and existing automated test results.
+Code0 encountered a MongoDB connection timeout during
+integration testing and could not access the Docker API.
 
-Code0 did not identify an explicitly deprecated API.
-However, running the MongoDB integration tests revealed
-a Mongoose deprecation warning involving the new option
-in findOneAndUpdate().
+I independently checked the running MongoDB container
+using Docker Compose and executed the complete test suite
+from my local PowerShell terminal.
 
-All nine existing automated tests passed.
+Results:
+- 9 tests passed.
+- 0 failed.
+- 0 skipped.
+- Mongoose deprecation warning resolved.
+- Stale update and delete protection verified.
 
 ### Outcome
-Prioritised configuration consistency, evaluation integrity,
-dependency compatibility and additional regression testing
-for subsequent development activities.
+Database configuration is consistent with the Docker setup,
+and the deprecated Mongoose option has been replaced
+without introducing regressions in the tested workflows.
