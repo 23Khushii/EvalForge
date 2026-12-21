@@ -13,6 +13,7 @@ import {
   CircleAlert,
 } from 'lucide-react'
 import { request } from './lib/api'
+import { validCaseParams } from './lib/filters'
 import Overview from './components/Overview'
 import CaseList from './components/CaseList'
 import Editor from './components/Editor'
@@ -135,15 +136,22 @@ function App() {
   const models = view === 'cases'
     ? [...new Set(items.flatMap((item) => item.answers.map((a) => a.model)))].sort()
     : []
-  const selection = (key, options) => {
-    const value = params.get(key)
-    return options.includes(value) ? value : ''
-  }
+  const valid = view === 'cases' && data && !loadError ? validCaseParams(params, models) : params
+  const cleanQuery = valid.size === params.size ? null : valid.toString()
+  useEffect(() => {
+    if (cleanQuery === null) return
+    const current = readRoute()
+    if (current.view !== 'cases' || current.params.toString() !== params.toString()) return
+    const hash = cleanQuery ? '#cases?' + cleanQuery : '#cases'
+    history.replaceState(history.state, '', hash)
+    setRoute(readRoute())
+  }, [cleanQuery, params])
+
   const filters = {
-    search: params.get('search') || '',
-    model: selection('model', models),
-    status: selection('status', ['pending', 'reviewed', 'flagged']),
-    score: selection('score', ['high', 'mid', 'low']),
+    search: valid.get('search') || '',
+    model: valid.get('model') || '',
+    status: valid.get('status') || '',
+    score: valid.get('score') || '',
   }
   function updateFilters(next, replace = false) {
     const query = new URLSearchParams(Object.entries(next).filter(([, value]) => value)).toString()
@@ -218,7 +226,13 @@ function App() {
               <Overview items={items} failures={data.failures} {...actions} />
             )}
             {view === 'cases' && (
-              <CaseList items={items} models={models} filters={filters} updateFilters={updateFilters} {...actions} />
+              <CaseList
+                items={items}
+                models={models}
+                filters={filters}
+                updateFilters={updateFilters}
+                {...actions}
+              />
             )}
             {view === 'compare' && (
               <Compare

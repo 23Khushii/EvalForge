@@ -1,3 +1,10 @@
+export function caseStatus(answers) {
+  if (!answers.length) return 'No responses'
+  const reviewed = answers.filter((a) => a.score != null).length
+  if (!reviewed) return 'Pending'
+  return reviewed === answers.length ? 'Reviewed' : 'In review'
+}
+
 export function average(answers) {
   const scored = answers.filter((a) => a.score != null)
   if (!scored.length) return null

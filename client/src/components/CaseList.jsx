@@ -8,7 +8,7 @@ import {
   Layers,
   FileQuestion,
 } from 'lucide-react'
-import { average, matches } from '../lib/metrics'
+import { average, caseStatus, matches } from '../lib/metrics'
 export function Empty({ sample, busy }) {
   return (
     <section className="panel empty">
@@ -35,11 +35,16 @@ export function Score({ value }) {
     </span>
   )
 }
+const statusColors = {
+  'No responses': 'muted',
+  Pending: 'orange',
+  'In review': 'purple',
+  Reviewed: 'green',
+}
+
 function CaseRow({ item, compare, edit, remove }) {
   const { answers } = item
-  const count = answers.filter((a) => a.score != null).length
-  const complete = answers.length > 0 && count === answers.length
-  const status = complete ? 'Reviewed' : count ? 'In review' : 'Pending'
+  const status = caseStatus(answers)
   return (
     <tr>
       <td>
@@ -62,9 +67,7 @@ function CaseRow({ item, compare, edit, remove }) {
         )}
       </td>
       <td>
-        <span className={'pill ' + (complete ? 'green' : count ? 'purple' : 'orange')}>
-          {status}
-        </span>
+        <span className={'pill ' + statusColors[status]}>{status}</span>
       </td>
       <td>
         <Score value={average(answers)} />

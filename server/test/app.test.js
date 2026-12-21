@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import app from '../src/app.js'
 import { weightedScore, cleanCase, cleanUpdate, presentCase } from '../src/domain/evaluation.js'
 import { writeCsv, readCsv } from '../src/domain/csv.js'
-import { matches, average } from '../../client/src/lib/metrics.js'
+import { matches, average, caseStatus } from '../../client/src/lib/metrics.js'
+import { validCaseParams } from '../../client/src/lib/filters.js'
 
 const scores = { correctness: 5, relevance: 4, completeness: 3 }
 const data = {
@@ -54,6 +55,30 @@ test('review identity ignores outer whitespace and model casing, and respects ca
   assert.equal(edit({ expected: 'Different reference' }).scores, null)
   assert.equal(edit({ answers: [{ ...a, model: 'Renamed' }] }).scores, null)
   assert.throws(() => edit({ answers: [...old.answers, { ...a, model: 'New', notes: 'Fresh' }] }), /Save/)
+})
+
+test('case status distinguishes empty cases from all three review states', () => {
+  const pending = { score: null }
+  const reviewed = { score: 4 }
+  assert.equal(caseStatus([]), 'No responses')
+  assert.equal(caseStatus([pending]), 'Pending')
+  assert.equal(caseStatus([pending, reviewed]), 'In review')
+  assert.equal(caseStatus([reviewed]), 'Reviewed')
+})
+
+test('invalid filters are removed without losing valid filters or encoded text', () => {
+  const params = new URLSearchParams('model=UnknownModel&status=pending&score=bad&search=C%2B%2B+%26+%23')
+  const valid = validCaseParams(params, ['A'])
+  assert.equal(valid.toString(), 'status=pending&search=C%2B%2B+%26+%23')
+  assert.equal(params.get('model'), 'UnknownModel')
+  assert.equal(validCaseParams(new URLSearchParams('model=UnknownModel'), []).toString(), '')
+})
+
+test('valid model and score survive cleanup, including a repeated model parameter', () => {
+  const params = new URLSearchParams('model=bad&model=A%2BB&status=bad&score=high')
+  const valid = validCaseParams(params, ['A+B'])
+  assert.equal(valid.toString(), 'model=A%2BB&score=high')
+  assert.equal(validCaseParams(valid, ['A+B']).toString(), valid.toString())
 })
 
 test('cases without responses appear unfiltered but never match Pending', () => {
