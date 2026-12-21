@@ -126,3 +126,55 @@ production build and browser-based verification.
 ### Outcome
 Edited responses require fresh evaluation, preventing
 outdated ratings from distorting performance metrics.
+
+## Activity 4 — Dashboard Navigation and Usability
+
+### Objective
+Improve dashboard navigation, accessibility and filter
+management while preserving the existing application design.
+
+### Problem Identified
+The dashboard displayed test case and pending review
+counts, but users had to navigate manually to the test
+cases page and apply filters.
+
+### How I used Code0
+Used Code0 to investigate the existing React component
+structure, hash-based navigation and filtering logic.
+
+Reviewed and approved an implementation using URL-based
+filter state without introducing additional dependencies.
+
+### Implementation
+- Added interactive Test cases and Pending reviews cards.
+- Implemented URL-based filters using URLSearchParams.
+- Added keyboard navigation and visible focus styling.
+- Added a Clear filters action for active filters.
+- Improved dashboard descriptions and responsive layouts.
+- Corrected Pending filtering for cases without responses.
+
+### Independent Verification
+Reviewed the proposed filtering behaviour and identified
+an edge case involving test cases with zero responses.
+
+Requested a correction and additional regression coverage.
+
+Independently verified:
+- Dashboard navigation and automatic filtering.
+- Filter persistence after refreshing.
+- Browser Back and Forward navigation.
+- Combined model and response filters.
+- Keyboard navigation using Tab and Enter.
+- Responsive layouts using Chrome DevTools.
+
+### Results
+- 13 automated tests passed.
+- Zero failed or skipped tests.
+- Production build completed successfully.
+- All five manual navigation checks passed.
+- Dashboard and test case layouts verified at 400 x 608.
+
+### Outcome
+Users can navigate directly from dashboard metrics to
+relevant test cases while retaining predictable filter
+behaviour across navigation and page refreshes.
