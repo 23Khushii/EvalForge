@@ -1,13 +1,26 @@
 # Getting familiar with EvalForge
 
-## One walkthrough
+## Review a sample answer
 
 1. On a fresh local database, click **Load sample cases**. This imports fictional data through the same endpoint as a CSV upload. The sample has six questions, eighteen responses and two pending reviews.
-2. Open **Test cases** and filter the responses by **Pending**. A case labelled *In review* has both rated and pending responses. The filter always returns the entire case to preserve context.
+2. On **Overview**, select **Pending reviews**. Check that the Test cases page opens with **Pending** selected. A case labelled *In review* has both rated and pending responses. The filter always returns the entire case to preserve context.
 3. Open the question about Git branches. Compare the reference answer with Nova Mini's response. Choose **Edit & rate**, scroll to Nova Mini and assign 5 for correctness, 5 for relevance and 4 for completeness.
 4. The weighted score should be 4.8. Save and refresh the browser. Check the value again, then check that the overview now shows one pending response.
 5. Export the CSV and find the same row. The score is calculated by the backend. A supplied score column in imported data is ignored.
 6. To check duplicate handling, try importing the sample again. An error should appear, and the number of cases should remain six.
+
+## Check that an edited response loses its old review
+
+1. Clear the filters and open **Convert 2.5 hours into minutes.** In the original sample, Orion answers 250 minutes and has an Incorrect flag.
+2. Choose **Edit & rate** and change only Orion's answer to 150 minutes. Save and confirm the warning about discarding one review.
+3. Verify that Orion is **Pending**. Atlas Pro and Ember should each retain a score of 5.0. Refresh and check that the result persists.
+4. Return to **Overview** and open **Pending reviews**. The case appears once, with the other responses available for comparison.
+
+## Check empty cases and filter links
+
+1. Create a new question with an expected answer and no responses. Check that **No responses** appears in Overview and Test cases. The pending review count should stay the same.
+2. Open [a link with an unknown model](http://127.0.0.1:5000/#cases?model=UnknownModel&status=pending) using the local sample data. After loading, the URL should end in `#cases?status=pending`. The empty case should be absent.
+3. Choose **Clear filters**. All cases should return. Use Back to restore Pending and Forward to restore the full list.
 
 ## Trace one request
 
