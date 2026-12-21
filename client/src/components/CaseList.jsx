@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -102,16 +102,14 @@ function CaseRow({ item, compare, edit, remove }) {
     </tr>
   )
 }
-const initial = { search: '', model: '', status: '', score: '' }
-export default function CaseList({ items, recent = false, ...actions }) {
-  const [filters, setFilters] = useState(initial)
+export default function CaseList({ items, recent = false, filters, models, updateFilters, ...actions }) {
+  const active = !recent && Object.values(filters).some(Boolean)
   const options = (key) => ({
     value: filters[key],
-    onChange: (e) => setFilters({ ...filters, [key]: e.target.value }),
+    onChange: (e) => updateFilters({ ...filters, [key]: e.target.value }, key === 'search'),
   })
-  const models = [...new Set(items.flatMap((item) => item.answers.map((a) => a.model)))].sort()
   const visible = recent ? items.slice(0, 5) : items.filter((item) => matches(item, filters))
-  if (!items.length) return <Empty {...actions} />
+  if (!items.length && !active) return <Empty {...actions} />
   return (
     <section className="panel list">
       {recent ? (
@@ -150,13 +148,13 @@ export default function CaseList({ items, recent = false, ...actions }) {
             <option value="mid">3 to below 4</option>
             <option value="low">Below 3</option>
           </select>
+          {active && <button onClick={() => updateFilters({})}>Clear filters</button>}
         </div>
       )}
       {!visible.length ? (
         <div className="empty">
           <FileQuestion />
           <h3>No matching test cases</h3>
-          <button onClick={() => setFilters(initial)}>Clear filters</button>
         </div>
       ) : (
         <table>

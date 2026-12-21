@@ -9,13 +9,7 @@ export function matches(item, filters) {
   const matchesText = (a) =>
     shared || [a.model, a.response, a.notes].some((s) => s.toLowerCase().includes(query))
   if (!item.answers.length)
-    return (
-      shared &&
-      !filters.model &&
-      !filters.score &&
-      filters.status !== 'reviewed' &&
-      filters.status !== 'flagged'
-    )
+    return shared && !filters.model && !filters.score && !filters.status
   return item.answers.some(
     (a) =>
       matchesText(a) &&

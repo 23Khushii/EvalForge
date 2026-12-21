@@ -56,6 +56,25 @@ test('review identity ignores outer whitespace and model casing, and respects ca
   assert.throws(() => edit({ answers: [...old.answers, { ...a, model: 'New', notes: 'Fresh' }] }), /Save/)
 })
 
+test('cases without responses appear unfiltered but never match Pending', () => {
+  const item = { ...data, answers: [] }
+  assert.equal(matches(item, { search: '' }), true)
+  assert.equal(matches(item, { search: '', status: 'pending' }), false)
+})
+
+test('Pending matches individual unscored answers and returns each case once', () => {
+  const mixed = presentCase(cleanCase(data))
+  const multiple = presentCase(cleanCase({
+    ...data,
+    answers: data.answers.map(({ model, response }) => ({ model, response })),
+  }))
+  const pending = { search: '', status: 'pending' }
+  assert.equal(matches(mixed, { ...pending, model: 'A' }), false)
+  assert.equal(matches(mixed, { ...pending, model: 'B' }), true)
+  assert.equal(matches(mixed, { ...pending, score: 'high' }), false)
+  assert.deepEqual([mixed, multiple].filter((item) => matches(item, pending)), [mixed, multiple])
+})
+
 test('weighted scores and pending reviews', () => {
   assert.equal(weightedScore(scores), 4.3)
   assert.equal(weightedScore(null), null)

@@ -78,16 +78,18 @@ export default function Overview({ items, failures, ...actions }) {
   const all = items.flatMap((c) => c.answers)
   const rated = all.filter((a) => a.score != null)
   const stats = [
-    ['Test cases', items.length, Files, 'purple'],
+    ['Test cases', items.length, Files, 'purple', '#cases'],
     ['Responses', all.length, MessagesSquare, 'blue'],
-    ['Pending reviews', all.length - rated.length, Clock3, 'orange'],
+    ['Pending reviews', all.length - rated.length, Clock3, 'orange', '#cases?status=pending'],
     ['Average score', average(rated) ?? '—', Star, 'green'],
   ]
   return (
     <>
       <section className="stats">
-        {stats.map(([label, value, Icon, color]) => (
-          <div className="panel stat" key={label}>
+        {stats.map(([label, value, Icon, color, href]) => {
+          const Card = href ? 'a' : 'div'
+          return (
+          <Card className="panel stat" key={label} href={href}>
             <span className={'tile ' + color}>
               <Icon />
             </span>
@@ -98,8 +100,9 @@ export default function Overview({ items, failures, ...actions }) {
                 {label === 'Average score' && <small> / 5</small>}
               </strong>
             </div>
-          </div>
-        ))}
+          </Card>
+          )
+        })}
       </section>
       {!items.length ? (
         <Empty {...actions} />

@@ -6,3 +6,5 @@ dist/
 coverage/
 *.log
 .DS_Store
+# CodeZero local workspace files
+.code0/

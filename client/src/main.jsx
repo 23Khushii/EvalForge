@@ -25,10 +25,17 @@ const pages = {
   cases: ['Test cases', Library],
   compare: ['Compare', Columns2],
 }
-const page = () =>
-  Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
+function readRoute() {
+  const hash = location.hash.slice(1)
+  const [page] = hash.split('?')
+  return {
+    view: Object.hasOwn(pages, page) ? page : 'overview',
+    params: new URLSearchParams(hash.slice(page.length)),
+  }
+}
+
 function App() {
-  const [view, setView] = useState(page)
+  const [{ view, params }, setRoute] = useState(readRoute)
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [modal, setModal] = useState(null)
@@ -47,7 +54,7 @@ function App() {
   useEffect(() => {
     load()
     const navigate = () => {
-      setView(page())
+      setRoute(readRoute())
       setModal(null)
     }
     window.addEventListener('hashchange', navigate)
@@ -125,6 +132,26 @@ function App() {
   }
   const dialog = { onClose: () => setModal(null), busy, error }
   const items = data?.cases || []
+  const models = view === 'cases'
+    ? [...new Set(items.flatMap((item) => item.answers.map((a) => a.model)))].sort()
+    : []
+  const selection = (key, options) => {
+    const value = params.get(key)
+    return options.includes(value) ? value : ''
+  }
+  const filters = {
+    search: params.get('search') || '',
+    model: selection('model', models),
+    status: selection('status', ['pending', 'reviewed', 'flagged']),
+    score: selection('score', ['high', 'mid', 'low']),
+  }
+  function updateFilters(next, replace = false) {
+    const query = new URLSearchParams(Object.entries(next).filter(([, value]) => value)).toString()
+    const hash = query ? '#cases?' + query : '#cases'
+    if (replace) history.replaceState(history.state, '', hash)
+    else history.pushState(null, '', hash)
+    setRoute(readRoute())
+  }
   return (
     <>
       <header className="top">
@@ -159,7 +186,14 @@ function App() {
       </header>
       <main className="wrap">
         <div className="page-heading">
-          <h1>{view === 'compare' ? 'Compare responses' : pages[view][0]}</h1>
+          <div>
+            <h1>{view === 'compare' ? 'Compare responses' : pages[view][0]}</h1>
+            {view === 'overview' && (
+              <p className="muted">
+                Compare AI responses, review answer quality and track model performance across test cases.
+              </p>
+            )}
+          </div>
           <button className="primary" onClick={() => open('edit')} disabled={!data || busy}>
             <Plus />
             New test case
@@ -183,7 +217,9 @@ function App() {
             {view === 'overview' && (
               <Overview items={items} failures={data.failures} {...actions} />
             )}
-            {view === 'cases' && <CaseList items={items} {...actions} />}
+            {view === 'cases' && (
+              <CaseList items={items} models={models} filters={filters} updateFilters={updateFilters} {...actions} />
+            )}
             {view === 'compare' && (
               <Compare
                 items={items}
