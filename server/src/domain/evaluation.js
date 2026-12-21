@@ -50,6 +50,36 @@ export function cleanCase(input) {
   return { question, expected, answers: clean }
 }
 
+export const modelKey = (answer) => answer.model.trim().toLowerCase()
+
+export function needsReview(previous, draft, answer) {
+  if (!previous) return false
+  const original = previous.answers.find((a) => modelKey(a) === modelKey(answer))
+  return !original || original.response.trim() !== answer.response.trim() ||
+    previous.question.trim() !== draft.question.trim() ||
+    previous.expected.trim() !== draft.expected.trim()
+}
+
+export function cleanUpdate(previous, input) {
+  const next = cleanCase(input)
+  for (const answer of next.answers) {
+    if (!needsReview(previous, next, answer)) continue
+    // A full-case PUT may echo the old review, including after a model rename.
+    const original = previous.answers.find((a) => modelKey(a) === modelKey(answer))
+    const candidates = original ? [original] : previous.answers.filter(
+      (a) => !next.answers.some((b) => modelKey(a) === modelKey(b)),
+    )
+    const echoed = candidates.some((a) =>
+      answer.notes === (a.notes ?? '') && answer.failure === (a.failure ?? '') &&
+      criteria.every((key) => answer.scores?.[key] === a.scores?.[key]),
+    )
+    if ((answer.scores || answer.notes || answer.failure) && !echoed)
+      throw badRequest('Save new or edited responses as pending before reviewing them.')
+    Object.assign(answer, { scores: null, failure: '', notes: '' })
+  }
+  return next
+}
+
 export function presentCase(doc) {
   const { _id, __v, question, expected, answers, updatedAt } = doc
   return {

@@ -1,11 +1,10 @@
 import React, { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Dialog } from './Dialogs'
+import { modelKey, needsReview } from '../../../server/src/domain/evaluation.js'
 
 const blank = () => ({ model: '', response: '', scores: null, failure: '', notes: '' })
-function AnswerFields({ answer, index, set, remove, weights, failures }) {
-  const keys = Object.keys(weights)
-  const complete = keys.every((key) => answer.scores?.[key])
+function AnswerFields({ answer, index, set, remove, weights, failures, pending }) {
   return (
     <section className="answer-form">
       <div className="row">
@@ -38,6 +37,22 @@ function AnswerFields({ answer, index, set, remove, weights, failures }) {
           onChange={(e) => set({ response: e.target.value })}
         />
       </label>
+      {pending ? (
+        <p className="hint">
+          Pending — save this new or changed response, then reopen the case to review it.
+        </p>
+      ) : (
+        <ReviewFields answer={answer} set={set} weights={weights} failures={failures} />
+      )}
+    </section>
+  )
+}
+
+function ReviewFields({ answer, set, weights, failures }) {
+  const keys = Object.keys(weights)
+  const complete = keys.every((key) => answer.scores?.[key])
+  return (
+    <>
       <div className="row">
         <strong>Review</strong>
         {answer.scores && (
@@ -102,12 +117,36 @@ function AnswerFields({ answer, index, set, remove, weights, failures }) {
           onChange={(e) => set({ notes: e.target.value })}
         />
       </label>
-    </section>
+    </>
   )
 }
 export default function Editor({ item, save, weights, failures, ...props }) {
   const [draft, setDraft] = useState(item || { question: '', expected: '', answers: [] })
   const { answers } = draft
+  // Keep reviews by model while text changes, even through a rename or revert.
+  const [reviews, setReviews] = useState(() => new Map(
+    item?.answers.map(({ model, scores, notes, failure }) => [
+      modelKey({ model }), { scores, notes, failure },
+    ]),
+  ))
+  const pending = answers.map((answer) => needsReview(item, draft, answer))
+  const retained = new Set(answers.filter((_, i) => !pending[i]).map(modelKey))
+  const lost = item?.answers.filter((original) => {
+    const key = modelKey(original)
+    const review = reviews.get(key)
+    return !retained.has(key) && (original.scores || original.notes || review.scores || review.notes)
+  }).length
+  const warning = lost
+    ? `Saving will discard ratings, failure types and notes for ${lost} ${lost === 1 ? 'response' : 'responses'}, including unsaved reviews. Revert the edits to keep them.`
+    : ''
+
+  function submit() {
+    if (!item) return save(draft)
+    if (warning && !window.confirm(warning + ' Save changes?')) return
+    save({ ...draft, answers: answers.map(({ model, response }, i) => ({
+      model, response, ...(pending[i] ? {} : reviews.get(modelKey({ model }))),
+    })) })
+  }
   function change(fields) {
     setDraft((prev) => ({ ...prev, ...fields }))
   }
@@ -116,7 +155,7 @@ export default function Editor({ item, save, weights, failures, ...props }) {
       {...props}
       title={item ? 'Edit test case' : 'New test case'}
       submitLabel={item ? 'Save changes' : 'Create test case'}
-      onSubmit={() => save(draft)}
+      onSubmit={submit}
       wide
     >
       <label>
@@ -143,16 +182,23 @@ export default function Editor({ item, save, weights, failures, ...props }) {
           onChange={(e) => change({ expected: e.target.value })}
         />
       </label>
+      {warning && <p className="alert" role="alert">{warning}</p>}
       {answers.map((answer, i) => (
         <AnswerFields
           key={i}
           index={i}
-          answer={answer}
+          pending={pending[i]}
+          answer={item ? { ...answer, ...reviews.get(modelKey(answer)) } : answer}
           weights={weights}
           failures={failures}
-          set={(fields) =>
+          set={(fields) => {
+            if (item && !('model' in fields || 'response' in fields)) {
+              const key = modelKey(answer)
+              setReviews(new Map(reviews).set(key, { ...reviews.get(key), ...fields }))
+              return
+            }
             change({ answers: answers.map((a, j) => (i === j ? { ...a, ...fields } : a)) })
-          }
+          }}
           remove={() => change({ answers: answers.filter((a, j) => j !== i) })}
         />
       ))}

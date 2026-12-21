@@ -41,6 +41,7 @@ test(
     assert.equal((await send('POST', '', input)).status, 409)
     item.answers[0].scores = { correctness: 1, relevance: 4, completeness: 2 }
     item.answers[0].failure = 'Incorrect'
+    item.answers[0].notes = 'Wrong city'
     item.answers[0].score = 5
     const updated = await send('PUT', path, item)
     assert.equal(updated.status, 200)
@@ -72,7 +73,21 @@ test(
     )
     const csv = await (await fetch(base + '/export')).text()
     assert.match(csv, /Incorrect/)
-    assert.equal((await send('DELETE', path, saved)).status, 204)
+    const corrected = { ...saved, answers: [{ ...saved.answers[0], response: 'New Delhi' }] }
+    const conflict = { ...corrected.answers[0], notes: 'Fresh review' }
+    assert.equal((await send('PUT', path, { ...corrected, answers: [conflict] })).status, 400)
+    const pending = await (await send('PUT', path, corrected)).json()
+    assert.deepEqual(pending.answers[0], {
+      model: 'A', response: 'New Delhi', scores: null, score: null, failure: '', notes: '',
+    })
+    assert.equal((await send('PUT', path, saved)).status, 409)
+    const refreshed = await (await fetch(base)).json()
+    assert.deepEqual(refreshed.cases.find((c) => c.id === item.id), pending)
+    assert.doesNotMatch(await (await fetch(base + '/export')).text(), /Incorrect|Wrong city/)
+    pending.answers[0].scores = { correctness: 5, relevance: 5, completeness: 5 }
+    const reviewed = await (await send('PUT', path, pending)).json()
+    assert.equal(reviewed.answers[0].score, 5)
+    assert.equal((await send('DELETE', path, reviewed)).status, 204)
     assert.equal((await send('DELETE', path, saved)).status, 404)
     assert.equal(await TestCase.countDocuments(), 1)
   },

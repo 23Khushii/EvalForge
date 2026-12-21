@@ -1,5 +1,5 @@
 import TestCase from '../models/TestCase.js'
-import { cleanCase, presentCase, badRequest, weights, failures } from '../domain/evaluation.js'
+import { cleanCase, cleanUpdate, presentCase, badRequest, weights, failures } from '../domain/evaluation.js'
 import { readCsv, writeCsv } from '../domain/csv.js'
 
 const allCases = () => TestCase.find().sort({ updatedAt: -1, _id: -1 }).lean()
@@ -24,9 +24,12 @@ async function missingOrStale(id, res) {
   res.status(404).json({ error: 'Case no longer exists. Reload the page.' })
 }
 export async function update(req, res) {
+  const filter = revision(req)
+  const previous = await TestCase.findOne(filter).lean()
+  if (!previous) return missingOrStale(req.params.id, res)
   const item = await TestCase.findOneAndUpdate(
-    revision(req),
-    { $set: cleanCase(req.body), $inc: { __v: 1 } },
+    filter,
+    { $set: cleanUpdate(previous, req.body), $inc: { __v: 1 } },
     { returnDocument: 'after', runValidators: true },
   ).lean()
   if (!item) return missingOrStale(req.params.id, res)
