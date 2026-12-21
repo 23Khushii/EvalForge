@@ -178,3 +178,52 @@ Independently verified:
 Users can navigate directly from dashboard metrics to
 relevant test cases while retaining predictable filter
 behaviour across navigation and page refreshes.
+
+## Activity 5 — Pre-Merge Code Review and Edge Case Resolution
+
+### Objective
+Review the dashboard navigation feature branch before
+merging it into main, focusing on correctness,
+maintainability, accessibility and regression risks.
+
+### How I used Code0
+Requested a read-only review of the changes between
+main and feature/dashboard-navigation.
+
+Code0 inspected the implementation, reviewed test coverage
+and classified findings according to severity.
+
+### Findings
+Two minor issues were identified:
+
+1. Test cases without responses displayed Pending despite
+   having no responses available for evaluation.
+2. Invalid model filters remained in the URL even when
+   the interface displayed All models.
+
+### Independent Verification
+I reproduced both issues in the browser before approving
+the proposed corrections.
+
+I created a test case without model responses and tested
+invalid URL parameters alongside valid filter combinations.
+
+### Implementation
+- Introduced a distinct No responses status.
+- Centralised case status calculation.
+- Added URL filter validation and cleanup.
+- Preserved valid filters during URL normalisation.
+- Added three targeted regression tests.
+
+### Verification Results
+- 16 automated tests passed.
+- Zero failures and zero skipped tests.
+- MongoDB integration test passed.
+- Production build completed successfully.
+- Empty-case status verified across both relevant views.
+- All four manual URL validation scenarios passed.
+
+### Outcome
+Resolved both minor review findings while preserving the
+existing architecture, scoring logic and API behaviour.
+The feature branch is ready for final merge review.
