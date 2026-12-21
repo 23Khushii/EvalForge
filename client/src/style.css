@@ -240,6 +240,14 @@ nav a[aria-current]:after {
 }
 .page-heading {
   margin: 34px 0 23px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.page-heading > div {
+  flex: 1 1 280px;
+}
+.page-heading p {
+  margin: 6px 0 0;
 }
 main {
   padding-bottom: 44px;
@@ -285,6 +293,17 @@ h3 {
   color: var(--muted);
   font-size: 13px;
   font-weight: 490;
+}
+a.stat {
+  text-decoration: none;
+}
+a.stat:hover,
+a.stat:focus-visible {
+  border-color: #6954dc;
+}
+a.stat:focus-visible {
+  outline: 3px solid #6954dc;
+  outline-offset: 3px;
 }
 .tile {
   flex: none;
@@ -858,10 +877,12 @@ footer {
     gap: 7px;
     padding: 12px;
   }
+  .filters button,
   .search {
     grid-column: 1/-1;
   }
   .filters select {
+    min-width: 0;
     padding-inline: 6px;
   }
   .list-head {
@@ -869,6 +890,13 @@ footer {
   }
 }
 @media (max-width: 600px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filters select {
+    max-width: none;
+    width: 100%;
+  }
   .brand {
     font-size: 18px;
     gap: 6px;

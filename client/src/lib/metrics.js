@@ -1,3 +1,10 @@
+export function caseStatus(answers) {
+  if (!answers.length) return 'No responses'
+  const reviewed = answers.filter((a) => a.score != null).length
+  if (!reviewed) return 'Pending'
+  return reviewed === answers.length ? 'Reviewed' : 'In review'
+}
+
 export function average(answers) {
   const scored = answers.filter((a) => a.score != null)
   if (!scored.length) return null
@@ -9,13 +16,7 @@ export function matches(item, filters) {
   const matchesText = (a) =>
     shared || [a.model, a.response, a.notes].some((s) => s.toLowerCase().includes(query))
   if (!item.answers.length)
-    return (
-      shared &&
-      !filters.model &&
-      !filters.score &&
-      filters.status !== 'reviewed' &&
-      filters.status !== 'flagged'
-    )
+    return shared && !filters.model && !filters.score && !filters.status
   return item.answers.some(
     (a) =>
       matchesText(a) &&
