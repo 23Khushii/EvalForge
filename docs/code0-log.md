@@ -1,3 +1,39 @@
+# Code0 Development Log
+
+## Activity 1 — Codebase and Architecture Analysis
+
+### Objective
+Understand the application architecture, evaluation workflow,
+data flow and potential implementation issues.
+
+### How I used Code0
+Used the Code0 VS Code extension with Codex as the AI provider
+to analyse the MERN repository, trace API interactions, examine
+scoring logic and identify potential bugs.
+
+### Findings
+- MongoDB port inconsistency between Docker Compose and
+  backend defaults.
+- Existing ratings can remain after editing model responses.
+- Potential CSV import and export consistency issues.
+- Opportunities to improve validation and test coverage.
+
+### Independent Verification
+Compared Code0's findings against the Docker configuration
+and existing automated test results.
+
+Code0 did not identify an explicitly deprecated API.
+However, running the MongoDB integration tests revealed
+a Mongoose deprecation warning involving the new option
+in findOneAndUpdate().
+
+All nine existing automated tests passed.
+
+### Outcome
+Prioritised configuration consistency, evaluation integrity,
+dependency compatibility and additional regression testing
+for subsequent development activities.
+
 ## Activity 2 — Database Configuration and Deprecation Fix
 
 ### Objective
@@ -36,3 +72,57 @@ Results:
 Database configuration is consistent with the Docker setup,
 and the deprecated Mongoose option has been replaced
 without introducing regressions in the tested workflows.
+
+## Activity 3 — Preventing Stale Evaluations
+
+### Objective
+Ensure that modifying an evaluated model response does
+not retain ratings associated with its previous content.
+
+### Bug Reproduction
+Changed Orion's response from "250 minutes" to
+"150 minutes" for a time-conversion question.
+
+The corrected response incorrectly retained its previous
+score of 2.1/5, failure category and reviewer notes.
+
+### How I used Code0
+Used Code0 to investigate the frontend and backend
+update workflows, evaluate implementation alternatives
+and develop evaluation invalidation logic with
+regression tests.
+
+Reviewed and approved a save-then-review approach.
+
+### Implementation
+- Invalidate evaluations when response content changes.
+- Preserve unaffected model evaluations.
+- Ignore surrounding whitespace changes.
+- Warn reviewers before discarding evaluation data.
+- Enforce evaluation integrity on the backend.
+- Preserve optimistic concurrency protection.
+
+### Independent Verification
+The generated regression test initially failed because
+its filter input omitted the search property.
+
+I corrected the test input to match the frontend filter
+structure and strengthened the test by assigning distinct
+ratings to the model responses.
+
+I independently executed the automated test suite,
+production build and browser-based verification.
+
+### Results
+- 11 automated tests passed with zero failures.
+- Production build completed successfully.
+- Edited response returned to Pending status.
+- Unaffected model evaluations remained unchanged.
+- Pending reviews increased from 2 to 3.
+- Flagged responses decreased from 7 to 6.
+- Overall average increased from 3.8 to 4.0 after
+  excluding the outdated evaluation.
+
+### Outcome
+Edited responses require fresh evaluation, preventing
+outdated ratings from distorting performance metrics.
